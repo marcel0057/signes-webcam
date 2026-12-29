@@ -3,9 +3,10 @@ de la reconnaissance : seul un vrai enregistrement peut la mesurer."""
 
 import numpy as np
 
+from signes.donnees import RIEN, Exemple
 from signes.points import DUREE, EPAULE_D, EPAULE_G, MAIN_D, NB_POINTS, NEZ
 
-MOTS = ["cercle", "salut", "rien"]
+MOTS = ["cercle", "salut", RIEN]
 MAIN = np.random.default_rng(1).normal(0, 0.04, (21, 3))
 MAIN[0] = 0
 
@@ -28,3 +29,9 @@ def geste(mot, hasard, duree=DUREE, cadence=25, centre=(0.6, 0.5), taille=1.0):
     points *= taille
     points[..., :2] += centre
     return points.astype(np.float32), temps
+
+
+def jeu(seances=3, par_mot=8):
+    hasard = np.random.default_rng(0)
+    return [Exemple(mot, f"s{s}", *geste(mot, hasard, taille=0.8 + 0.2 * s))
+            for s in range(seances) for mot in MOTS for _ in range(par_mot)]
