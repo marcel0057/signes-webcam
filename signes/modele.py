@@ -6,7 +6,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from .donnees import Exemple, preparer, varier
+from .donnees import Exemple, enchainer, preparer, varier
 from .points import NB_CARACTERISTIQUES
 
 FICHIER = Path("modele/signes.pt")
@@ -37,14 +37,25 @@ def entrainer(exemples: list[Exemple], mots: list[str], passages: int = 80,
     optimiseur = torch.optim.AdamW(reseau.parameters(), lr=2e-3, weight_decay=1e-2)
     rythme = torch.optim.lr_scheduler.CosineAnnealingLR(optimiseur, passages)
     perte = nn.CrossEntropyLoss(weight=poids, label_smoothing=0.05)
+    # Un enchaînement se fait entre deux gestes d'une même séance.
+    voisins = {}
+    for e in exemples:
+        voisins.setdefault(e.seance, []).append(e)
+
     for _ in range(passages):
         reseau.train()
         # De nouvelles variantes à chaque passage : le réseau ne revoit jamais
         # deux fois exactement le même geste.
-        x = torch.from_numpy(np.stack([varier(e, hasard) for e in exemples]))
-        for lot in torch.randperm(len(exemples)).split(32):
+        x, y = [varier(e, hasard) for e in exemples], cibles.tolist()
+        for e in exemples:
+            suivant = voisins[e.seance][hasard.integers(len(voisins[e.seance]))]
+            fenetre, mot = enchainer(e, suivant, hasard)
+            x.append(fenetre)
+            y.append(mots.index(mot))
+        x, y = torch.from_numpy(np.stack(x)), torch.tensor(y)
+        for lot in torch.randperm(len(y)).split(32):
             optimiseur.zero_grad()
-            perte(reseau(x[lot]), cibles[lot]).backward()
+            perte(reseau(x[lot]), y[lot]).backward()
             nn.utils.clip_grad_norm_(reseau.parameters(), 1.0)
             optimiseur.step()
         rythme.step()
