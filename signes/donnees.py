@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .points import DUREE, caracteristiques, miroir, reechantillonner
+from .points import DUREE, PAS, caracteristiques, miroir, reechantillonner
 
 DOSSIER = Path("donnees")
 RIEN = "rien"  # repos, transitions, gestes quelconques
@@ -68,3 +68,21 @@ def varier(exemple: Exemple, hasard: np.random.Generator) -> np.ndarray:
     duree = DUREE * hasard.uniform(0.8, 1.2)
     debut = exemple.temps[0] + hasard.uniform(-0.3, 0.3)
     return _deformer(reechantillonner(exemple.points, exemple.temps, debut, duree), hasard)
+
+
+def enchainer(
+    avant: Exemple, apres: Exemple, hasard: np.random.Generator
+) -> tuple[np.ndarray, str]:
+    """Une fenêtre à cheval sur deux gestes, comme en voit la démo en continu.
+
+    Elle porte le nom d'un geste s'il en occupe au moins les trois quarts.
+    Sinon c'est « rien » : le modèle apprend à attendre la fin du geste.
+    """
+    part = hasard.random()  # place prise par le second geste
+    coupe = round((1 - part) * PAS)
+    points = np.concatenate([
+        reechantillonner(avant.points, avant.temps, avant.temps[0])[PAS - coupe:],
+        reechantillonner(apres.points, apres.temps, apres.temps[0])[:PAS - coupe],
+    ])
+    mot = apres.mot if part >= 0.75 else avant.mot if part <= 0.25 else RIEN
+    return _deformer(points, hasard), mot
