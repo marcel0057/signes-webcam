@@ -52,3 +52,13 @@ Chaque séance est prédite par un modèle qui ne l'a jamais vue. Avec un tirage
 `entrainer.py` compare aussi le réseau à une régression logistique. Si elle fait aussi bien, c'est elle qu'il faut garder. Les scores et la matrice de confusion vont dans `resultats/`.
 
 Les tests (`pip install pytest`, puis `python -m pytest`) utilisent des gestes fabriqués par calcul. Ils vérifient le code et ne disent rien de la qualité sur de vrais signes.
+
+## Limites
+
+- Le programme reconnaît quelques mots isolés. Il ne traduit pas une langue des signes, qui a sa grammaire et utilise aussi le visage et le regard.
+- Un modèle entraîné sur une seule personne marche surtout avec elle.
+- Une main qui en cache une autre est souvent mal repérée.
+
+## Crédits
+
+[MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0) pour les points du corps et des mains. Le modèle de classification est entraîné ici, avec PyTorch.
