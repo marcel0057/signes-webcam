@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .points import caracteristiques, reechantillonner
+from .points import DUREE, caracteristiques, miroir, reechantillonner
 
 DOSSIER = Path("donnees")
 RIEN = "rien"  # repos, transitions, gestes quelconques
@@ -51,3 +51,20 @@ def charger(dossier: Path = DOSSIER) -> list[Exemple]:
 
 def preparer(exemple: Exemple) -> np.ndarray:
     return caracteristiques(reechantillonner(exemple.points, exemple.temps, exemple.temps[0]))
+
+
+def _deformer(points: np.ndarray, hasard: np.random.Generator) -> np.ndarray:
+    """Autre main dominante, caméra un peu penchée, mesure moins précise."""
+    points = miroir(points) if hasard.random() < 0.5 else points.copy()
+    angle = hasard.normal(0, 0.08)
+    rotation = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
+    points[..., :2] = points[..., :2] @ rotation.T
+    points += hasard.normal(0, 0.003, points.shape)
+    return caracteristiques(points)
+
+
+def varier(exemple: Exemple, hasard: np.random.Generator) -> np.ndarray:
+    """Le même geste, à une autre vitesse et un peu décalé dans la fenêtre."""
+    duree = DUREE * hasard.uniform(0.8, 1.2)
+    debut = exemple.temps[0] + hasard.uniform(-0.3, 0.3)
+    return _deformer(reechantillonner(exemple.points, exemple.temps, debut, duree), hasard)
